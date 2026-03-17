@@ -1,0 +1,70 @@
+{
+  "name": "Smart Fee Collection - Daily Reminder Workflow",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "0 9 * * *" }] } },
+      "name": "Cron Trigger (9 AM Daily)",
+      "type": "n8n-nodes-base.cron",
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:5000/admin/reminders/send",
+        "method": "POST",
+        "responseFormat": "json"
+      },
+      "name": "Trigger Reminder API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:5000/admin/defaulters",
+        "method": "GET",
+        "responseFormat": "json"
+      },
+      "name": "Fetch Defaulters",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [680, 300]
+    },
+    {
+      "parameters": { "conditions": { "number": [{ "value1": "={{ $json.pending_fee }}", "operation": "larger", "value2": 0 }] } },
+      "name": "Check Pending Fee > 0",
+      "type": "n8n-nodes-base.if",
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "fees@college.edu",
+        "toEmail": "={{ $json.email }}",
+        "subject": "⚠️ Fee Payment Reminder — {{ $json.name }}",
+        "text": "Dear {{ $json.name }},\n\nThis is a reminder that your fee payment of ₹{{ $json.pending_fee }} is due on {{ $json.due_date }}.\n\nPlease log in to the Student Portal to make your payment.\n\nRegards,\nFee Department"
+      },
+      "name": "Send Reminder Email",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [1120, 240]
+    },
+    {
+      "parameters": {
+        "fromEmail": "fees@college.edu",
+        "toEmail": "admin@college.edu",
+        "subject": "📊 Daily Defaulter Report",
+        "text": "Daily defaulter report generated. Check admin dashboard for details."
+      },
+      "name": "Notify Admin",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [1120, 400]
+    }
+  ],
+  "connections": {
+    "Cron Trigger (9 AM Daily)": { "main": [[{ "node": "Trigger Reminder API", "type": "main", "index": 0 }]] },
+    "Trigger Reminder API": { "main": [[{ "node": "Fetch Defaulters", "type": "main", "index": 0 }]] },
+    "Fetch Defaulters": { "main": [[{ "node": "Check Pending Fee > 0", "type": "main", "index": 0 }]] },
+    "Check Pending Fee > 0": {
+      "main": [
+        [{ "node": "Send Reminder Email", "type": "main", "index": 0 }],
+        [{ "node": "Notify Admin", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

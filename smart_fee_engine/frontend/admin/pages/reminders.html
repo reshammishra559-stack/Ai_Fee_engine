@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reminders — Admin Panel</title>
+<link rel="stylesheet" href="../../shared/css/common.css">
+</head><body>
+<div class="sidebar">
+  <div class="sidebar-logo"><h2>🛡️ Admin Panel</h2><span>Smart Fee Engine</span></div>
+  <nav class="sidebar-nav">
+    <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+    <a class="nav-item" href="students.html"><span class="nav-icon">🎓</span> Students</a>
+    <a class="nav-item" href="defaulters.html"><span class="nav-icon">⚠️</span> Defaulters</a>
+    <a class="nav-item" href="emi-approvals.html"><span class="nav-icon">📅</span> EMI Approvals</a>
+    <a class="nav-item active" href="reminders.html"><span class="nav-icon">🔔</span> Reminders</a>
+    <a class="nav-item" href="upload.html"><span class="nav-icon">📤</span> Upload Dataset</a>
+    <a class="nav-item" href="analytics.html"><span class="nav-icon">📈</span> Analytics</a>
+  </nav>
+  <div class="sidebar-bottom"><button class="nav-item" onclick="logout('admin')"><span class="nav-icon">🚪</span> Logout</button></div>
+</div>
+<div class="main-content">
+  <div class="topbar"><div class="topbar-title">🔔 Reminder System</div></div>
+  <div class="page-content">
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Send Automated Reminders</div>
+      <p style="color:#718096;font-size:14px;margin-bottom:16px;">Send email reminders to students with pending fees due within 7 days.</p>
+      <button class="btn btn-accent btn-lg" onclick="sendReminders()" id="sendBtn">🔔 Send Reminders Now</button>
+      <div id="resultBox" style="margin-top:14px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 n8n Automation Workflow</div>
+      <div class="alert alert-info">
+        <strong>n8n Workflow Integration:</strong> The reminder system is designed to integrate with n8n for fully automated scheduling.
+        <br><br>
+        <strong>Workflow Steps:</strong><br>
+        1️⃣ <b>Cron Trigger</b> — Runs daily at 9:00 AM<br>
+        2️⃣ <b>HTTP Request</b> — Calls <code>POST /admin/reminders/send</code><br>
+        3️⃣ <b>Query DB</b> — Fetches students with due dates within 7 days<br>
+        4️⃣ <b>IF Node</b> — Checks if pending_fee &gt; 0<br>
+        5️⃣ <b>Email Node</b> — Sends personalized reminder email<br>
+        6️⃣ <b>Slack/SMS Node</b> — Optional notification to admin<br><br>
+        Import the workflow JSON from <code>workflows/n8n_reminder_workflow.json</code>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="../../shared/js/utils.js"></script>
+<script>
+if(!localStorage.getItem('admin_user'))window.location.href='../../index.html';
+async function sendReminders(){
+  const btn=document.getElementById('sendBtn');
+  btn.textContent='Sending...';btn.disabled=true;
+  const res=await api('/admin/reminders/send',{method:'POST',body:'{}'});
+  btn.textContent='🔔 Send Reminders Now';btn.disabled=false;
+  if(res){
+    document.getElementById('resultBox').innerHTML=`<div class="alert alert-success">✅ Successfully sent <strong>${res.count}</strong> reminder(s) to students with upcoming due dates.</div>`;
+    toast(`${res.count} reminders sent`,'success');
+  }
+}
+</script>
+</body></html>
